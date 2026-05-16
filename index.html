@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#C4714A"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="IMC RobôQuito"/>
+  <meta name="description" content="Calcule seu IMC de forma rápida e simples."/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" href="icons/icon-192.png"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <title>IMC · RobôQuito</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #F5F0E8;
+      --sand: #EAE0CC;
+      --terracota: #C4714A;
+      --terra-dark: #9E4E2E;
+      --moss: #6B7E5A;
+      --text: #2D2520;
+      --text-muted: #8A7E76;
+      --white: #FFFDF8;
+      --sb: env(safe-area-inset-bottom, 0px);
+      --st: env(safe-area-inset-top, 0px);
+    }
+
+    html, body { height: 100%; width: 100%; overflow-x: hidden; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 100% 50% at 0% 0%, rgba(196,113,74,.10) 0%, transparent 55%),
+        radial-gradient(ellipse 80%  60% at 100% 100%, rgba(107,126,90,.12) 0%, transparent 55%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      padding: calc(14px + var(--st)) 20px 12px;
+      background: rgba(245,240,232,.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(196,113,74,.10);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .logo { display: flex; align-items: center; gap: 7px; }
+    .logo-icon { font-size: 1.3rem; line-height: 1; }
+    .logo-text { font-size: 1.05rem; font-weight: 300; color: var(--text-muted); }
+    .logo-text strong { font-weight: 700; color: var(--terracota); }
+
+    .topbar-tag {
+      font-size: 0.67rem; font-weight: 600;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--moss); background: rgba(107,126,90,.10);
+      padding: 4px 10px; border-radius: 20px;
+    }
+
+    /* ── INSTALAR BANNER ── */
+    #install-banner {
+      display: none;
+      align-items: center; justify-content: space-between;
+      gap: 10px;
+      background: var(--terracota); color: var(--white);
+      padding: 12px 18px;
+      font-size: 0.83rem; font-weight: 500;
+      z-index: 9;
+    }
+
+    #install-banner.show { display: flex; }
+
+    #install-banner button {
+      background: rgba(255,255,255,.2);
+      border: 1px solid rgba(255,255,255,.35);
+      color: var(--white);
+      padding: 7px 14px; border-radius: 10px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #install-banner .dismiss {
+      background: transparent; border: none;
+      font-size: 1.1rem; padding: 4px 6px;
+      opacity: .7;
+    }
+
+    /* ── SCROLL AREA ── */
+    .scroll-area {
+      flex: 1; overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative; z-index: 1;
+      padding: 24px 20px calc(28px + var(--sb));
+    }
+
+    /* ── HERO ── */
+    .hero {
+      text-align: center; margin-bottom: 26px;
+      animation: fadeDown .5s ease both;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.15rem; line-height: 1.1; font-weight: 700;
+    }
+    .hero h1 em { color: var(--terracota); font-style: italic; }
+    .hero p { margin-top: 7px; font-size: .82rem; color: var(--text-muted); font-weight: 300; }
+
+    /* ── TOGGLE ── */
+    .unit-toggle {
+      display: flex; background: var(--sand);
+      border-radius: 14px; padding: 4px; gap: 4px;
+      margin-bottom: 22px;
+      animation: fadeUp .5s ease .05s both;
+    }
+    .unit-toggle button {
+      flex: 1; padding: 12px 8px; border: none;
+      background: transparent; border-radius: 11px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: .82rem; font-weight: 500; color: var(--text-muted);
+      cursor: pointer; transition: all .22s ease;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .unit-toggle button.active {
+      background: var(--white); color: var(--terracota); font-weight: 600;
+      box-shadow: 0 2px 8px rgba(45,37,32,.10);
+    }
+
+    /* ── CAMPOS ── */
+    .fields { display: flex; flex-direction: column; gap: 15px; margin-bottom: 22px; animation: fadeUp .5s ease .10s both; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field label {
+      font-size: .71rem; font-weight: 600;
+      letter-spacing: .10em; text-transform: uppercase;
+      color: var(--text-muted); padding-left: 2px;
+    }
+    .input-wrap { position: relative; }
+    .input-wrap input {
+      width: 100%;
+      padding: 16px 48px 16px 16px;
+      border: 2px solid var(--sand); border-radius: 16px;
+      background: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.25rem; font-weight: 500; color: var(--text);
+      outline: none; -moz-appearance: textfield; -webkit-appearance: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .input-wrap input::-webkit-inner-spin-button,
+    .input-wrap input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .input-wrap input:focus {
+      border-color: var(--terracota);
+      box-shadow: 0 0 0 4px rgba(196,113,74,.13);
+    }
+    .input-wrap input::placeholder { color: rgba(45,37,32,.2); }
+    .unit-badge {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      font-size: .75rem; font-weight: 600; color: var(--text-muted);
+      background: var(--sand); padding: 3px 7px; border-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* ── BOTÃO ── */
+    .btn-calc {
+      width: 100%; padding: 18px;
+      background: var(--terracota); color: var(--white);
+      border: none; border-radius: 18px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.05rem; font-weight: 600; letter-spacing: .03em;
+      cursor: pointer; touch-action: manipulation;
+      box-shadow: 0 6px 20px rgba(196,113,74,.32);
+      transition: background .2s, transform .12s, box-shadow .2s;
+      -webkit-tap-highlight-color: transparent;
+      animation: fadeUp .5s ease .15s both;
+    }
+    .btn-calc:active { transform: scale(.97); box-shadow: 0 2px 8px rgba(196,113,74,.25); }
+
+    /* ── RESULTADO ── */
+    .result {
+      margin-top: 20px; border-radius: 22px; overflow: hidden;
+      opacity: 0; transform: translateY(16px); pointer-events: none;
+      transition: opacity .4s ease, transform .4s ease;
+    }
+    .result.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    .result-hero {
+      padding: 28px 24px 18px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px;
+    }
+    .result-label { font-size: .71rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+    .result-num { font-family: 'Playfair Display', serif; font-size: 5rem; font-weight: 700; line-height: 1; }
+    .result-cat { font-size: 1.1rem; font-weight: 600; margin-top: 4px; }
+    .result-range { font-size: .77rem; opacity: .65; margin-top: 2px; }
+
+    .bar-section { padding: 0 24px 18px; }
+    .bar-track {
+      height: 10px; border-radius: 5px; position: relative; margin-bottom: 8px;
+      background: linear-gradient(to right,
+        #6B9AC4 0%,    #6B9AC4 18.5%,
+        #6BAC82 18.5%, #6BAC82 50%,
+        #E8A840 50%,   #E8A840 65%,
+        #D97C4A 65%,   #D97C4A 80%,
+        #C45050 80%,   #C45050 100%);
+    }
+    .bar-thumb {
+      position: absolute; top: 50%; transform: translate(-50%,-50%);
+      width: 18px; height: 18px; background: var(--white);
+      border: 3px solid rgba(0,0,0,.35); border-radius: 50%;
+      box-shadow: 0 1px 6px rgba(0,0,0,.2);
+      transition: left .5s cubic-bezier(.34,1.56,.64,1);
+    }
+    .bar-labels { display: flex; justify-content: space-between; font-size: .61rem; opacity: .6; font-weight: 500; }
+
+    .divider { height: 1px; background: rgba(255,255,255,.15); margin: 0 24px; }
+
+    .tips { padding: 18px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
+    .tips-title { font-size: .69rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; opacity: .6; margin-bottom: 4px; }
+    .tip-row { display: flex; gap: 10px; align-items: flex-start; font-size: .84rem; line-height: 1.45; }
+    .tip-icon { font-size: 1rem; line-height: 1.45; flex-shrink: 0; }
+
+    /* Cores */
+    .cat-baixo  { background:#3A6E94; color:#E2F0FA; }
+    .cat-normal { background:var(--moss); color:#ECF4E8; }
+    .cat-acima  { background:#B8892A; color:#FDF5E2; }
+    .cat-obeso1 { background:#B05228; color:#FCEAE0; }
+    .cat-obeso2 { background:#983838; color:#FAE4E4; }
+    .cat-obeso3 { background:#6E1818; color:#F5DEDE; }
+
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-14px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(16px)}  to{opacity:1;transform:translateY(0)} }
+    @keyframes shake {
+      0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)}
+      40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}
+    }
+
+    /* Desktop: moldura de celular */
+    @media (min-width: 480px) {
+      body { align-items: center; justify-content: center; }
+      .app-shell {
+        width: 390px; border-radius: 40px; overflow: hidden;
+        box-shadow: 0 28px 70px rgba(45,37,32,.20), 0 0 0 1px rgba(45,37,32,.06);
+        display: flex; flex-direction: column; max-height: 88dvh;
+        background: var(--cream);
+      }
+      .scroll-area { max-height: calc(88dvh - 64px); }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- Banner de instalação -->
+  <div id="install-banner">
+    <span>📲 Instale o app no seu celular!</span>
+    <button id="btn-install">Instalar</button>
+    <button class="dismiss" id="btn-dismiss">✕</button>
+  </div>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="logo">
+      <span class="logo-icon">🤖</span>
+      <span class="logo-text">Robô<strong>Quito</strong></span>
+    </div>
+    <span class="topbar-tag">Saúde</span>
+  </div>
+
+  <!-- Scroll -->
+  <div class="scroll-area">
+
+    <div class="hero">
+      <h1>Calcule seu<br><em>IMC</em></h1>
+      <p>Índice de Massa Corporal</p>
+    </div>
+
+    <div class="unit-toggle">
+      <button class="active" onclick="setUnit('metric',this)">Métrico · kg/cm</button>
+      <button onclick="setUnit('imperial',this)">Imperial · lb/ft</button>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <label>Peso</label>
+        <div class="input-wrap">
+          <input type="number" id="weight" inputmode="decimal" placeholder="70" min="1" max="300" step="0.1"/>
+          <span class="unit-badge" id="weight-unit">kg</span>
+        </div>
+      </div>
+
+      <div class="field" id="height-field">
+        <label>Altura</label>
+        <div class="input-wrap">
+          <input type="number" id="height" inputmode="decimal" placeholder="170" min="50" max="250" step="1"/>
+          <span class="unit-badge">cm</span>
+        </div>
+      </div>
+
+      <div class="field-row" id="imp-height" style="display:none">
+        <div class="field">
+          <label>Pés</label>
+          <div class="input-wrap">
+            <input type="number" id="feet" inputmode="numeric" placeholder="5" min="1" max="8"/>
+            <span class="unit-badge">ft</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Polegadas</label>
+          <div class="input-wrap">
+            <input type="number" id="inches" inputmode="numeric" placeholder="7" min="0" max="11"/>
+            <span class="unit-badge">in</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-calc" onclick="calcular()">Calcular IMC →</button>
+
+    <div class="result" id="result">
+      <div class="result-hero" id="result-hero">
+        <div class="result-label">Seu IMC</div>
+        <div class="result-num" id="result-val">—</div>
+        <div class="result-cat" id="result-cat"></div>
+        <div class="result-range" id="result-range"></div>
+      </div>
+      <div class="bar-section" id="bar-section">
+        <div class="bar-track"><div class="bar-thumb" id="bar-thumb"></div></div>
+        <div class="bar-labels">
+          <span>Abaixo</span><span>Normal</span><span>Acima</span>
+          <span>Ob.I</span><span>Ob.II</span><span>Ob.III</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="tips" id="tips"></div>
+    </div>
+
+  </div><!-- /scroll-area -->
+</div><!-- /app-shell -->
+
+<script>
+  // ── Registro do Service Worker ──
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // ── Banner de instalação (Android Chrome) ──
+  let deferredPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').classList.add('show');
+  });
+
+  document.getElementById('btn-install').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('install-banner').classList.remove('show');
+  });
+
+  document.getElementById('btn-dismiss').addEventListener('click', () => {
+    document.getElementById('install-banner').classList.remove('show');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('install-banner').classList.remove('show');
+  });
+
+  // ── Lógica da calculadora ──
+  let unit = 'metric';
+
+  const tipIcons = ['🥗','🏃','🩺'];
+
+  const cats = [
+    { max:18.5, label:'Abaixo do peso',     cls:'cat-baixo',  range:'IMC < 18,5',      tips:['Consulte um nutricionista para ganho de peso saudável.','Inclua alimentos mais calóricos e nutritivos.','Avalie possíveis causas com seu médico.'] },
+    { max:25,   label:'Peso normal',         cls:'cat-normal', range:'IMC 18,5 – 24,9', tips:['Mantenha hábitos alimentares equilibrados.','Pratique ao menos 150 min de atividade por semana.','Faça check-ups anuais para monitorar sua saúde.'] },
+    { max:30,   label:'Sobrepeso',           cls:'cat-acima',  range:'IMC 25,0 – 29,9', tips:['Reduza alimentos ultraprocessados e açúcar.','Aumente exercícios aeróbicos no dia a dia.','Pequenas mudanças trazem grandes resultados!'] },
+    { max:35,   label:'Obesidade Grau I',    cls:'cat-obeso1', range:'IMC 30,0 – 34,9', tips:['Busque orientação médica e nutricional.','Estabeleça metas realistas e progressivas.','Atividade física regular é fundamental.'] },
+    { max:40,   label:'Obesidade Grau II',   cls:'cat-obeso2', range:'IMC 35,0 – 39,9', tips:['Acompanhamento médico multidisciplinar é recomendado.','Avalie com seu médico os tratamentos disponíveis.','Cuide também da saúde mental e emocional.'] },
+    { max:Infinity, label:'Obesidade Grau III', cls:'cat-obeso3', range:'IMC ≥ 40,0',   tips:['Procure um especialista em obesidade.','Tratamento intensivo pode ser necessário.','Há opções eficazes — você não está sozinho.'] },
+  ];
+
+  function setUnit(u, btn) {
+    unit = u;
+    document.querySelectorAll('.unit-toggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const m = u === 'metric';
+    document.getElementById('height-field').style.display = m ? '' : 'none';
+    document.getElementById('imp-height').style.display   = m ? 'none' : '';
+    document.getElementById('weight-unit').textContent    = m ? 'kg' : 'lb';
+    document.getElementById('weight').placeholder = m ? '70' : '154';
+    ['weight','height','feet','inches'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    document.getElementById('result').classList.remove('visible');
+  }
+
+  function calcular() {
+    let weight = parseFloat(document.getElementById('weight').value);
+    let heightM;
+
+    if (unit === 'metric') {
+      const cm = parseFloat(document.getElementById('height').value);
+      if (!weight || !cm || weight <= 0 || cm <= 0) { shake(); return; }
+      heightM = cm / 100;
+    } else {
+      const ft  = parseFloat(document.getElementById('feet').value)   || 0;
+      const inc = parseFloat(document.getElementById('inches').value) || 0;
+      if (!weight || (!ft && !inc)) { shake(); return; }
+      heightM = (ft * 12 + inc) * 0.0254;
+      weight  = weight * 0.453592;
+    }
+
+    const imc = weight / (heightM * heightM);
+    const cat = cats.find(c => imc < c.max);
+
+    document.getElementById('result-val').textContent   = imc.toFixed(1);
+    document.getElementById('result-cat').textContent   = cat.label;
+    document.getElementById('result-range').textContent = cat.range;
+
+    ['result-hero','bar-section','tips'].forEach(id => {
+      const el = document.getElementById(id);
+      el.className = id === 'result-hero' ? 'result-hero' : id === 'bar-section' ? 'bar-section' : 'tips';
+      el.classList.add(cat.cls);
+    });
+
+    const pct = Math.min(Math.max((imc - 10) / 40, 0), 1) * 100;
+    document.getElementById('bar-thumb').style.left = pct + '%';
+
+    document.getElementById('tips').innerHTML =
+      `<div class="tips-title">Dicas para você</div>` +
+      cat.tips.map((t,i) => `<div class="tip-row"><span class="tip-icon">${tipIcons[i]}</span><span>${t}</span></div>`).join('');
+
+    const resultEl = document.getElementById('result');
+    resultEl.classList.add('visible');
+    setTimeout(() => resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  }
+
+  function shake() {
+    const btn = document.querySelector('.btn-calc');
+    btn.style.animation = 'none'; btn.offsetHeight;
+    btn.style.animation = 'shake .35s ease';
+    setTimeout(() => btn.style.animation = '', 400);
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') calcular(); });
+</script>
+</body>
+</html>
